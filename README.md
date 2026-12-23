@@ -1,39 +1,62 @@
 # svg-character-redraw
 
 An Agent Skill that teaches Claude to redraw a character illustration (for example an anime character sheet) as
-hand-written SVG that closely matches a reference image.
-
-The workflow in short:
-
-1. Measure the reference precisely (labelled coordinate grid, palette sampling, hem/silhouette profiles).
-2. Build an anatomical construction layer first (skull, hairline, parting, joints, hidden legs).
-3. Write a shared brief: one coordinate system, layer order, one owner per element, rules against the "uncanny" look.
-4. Split the figure into parts (face, hair, accessories, upper outfit, arms/hands, skirt/boots) and iterate each one at
-   3–8x zoom against the reference — in parallel with subagents when available.
-5. Assemble, then check every seam zone at zoom (ear/face/hair, shoulder locks, waist, sleeves, background holes).
-6. Write fixes that preserve what is already right and respect anatomy (hand orientation, ear ↔ jaw, shading that
-   shares its edge with the contour); detect when the reference itself is anatomically inconsistent.
-7. Optionally draw a base body under the outfit (fitted base layer, head-unit proportions checked for widths as well as
-   heights, continuous limbs across joints, fitted cuffs and collar) and verify it never peeks out of the outfit view.
-8. Optionally dress the same base body, face and pose in another outfit / hair style taken from a different character
-   sheet: outfit sets in the assembler, the other sheet aligned onto the canvas with distortion-free transforms, the
-   sheet's own pose stripped from the anchors, every garment fitted to the base body, every other set verified unchanged.
-
-The skill embeds the helper tools (`lib.py`, `assemble.py` with outfit sets, `compare.py`, `grid.py`, `views.py`,
-`peek.py`, an alignment pattern, palette and hole-scan snippets),
-so Claude can recreate the whole working environment in a new session.
+hand-written, layered SVG that closely matches a reference image.
 
 ## 中文說明
 
-讓 Claude 依照參考圖，用手寫 SVG 重繪角色立繪的技能。流程：精確量測 → 先建人體構造層 → 共用規範 →
-拆部位放大迭代 → 組合後逐區檢查接縫 → 依解剖結構下修正指示 →（選用）在衣服底下畫素體，
-並確認素體不會從衣服下露出 →（選用）把另一張設定圖的服裝和髮型移植到同一個素體上（多套服裝切換、
-參考圖只用旋轉加等比例縮放對齊、去除原圖姿勢造成的形狀、每次修改都確認其他服裝不變）。
-比對、格線、組合、素體檢查、參考圖對齊等工具程式碼都附在技能裡。
+讓 Claude 依照參考圖，用手寫 SVG 重繪角色立繪的技能。成品是分好圖層、可以繼續修改的 SVG，不是自動描圖。
+
+流程：
+
+1. **看懂原圖**：鏡頭高度、身體結構、光源、最深的線有多深。
+2. **全身色塊打底**：先用 15～25 個色塊把比例畫對，給使用者看過再往下畫。
+3. **逐個部位重畫**：在放大 6～12 倍、印有座標刻度的裁切圖上直接描輪廓，先畫塊面，再畫線條，最後畫明暗。
+4. **放大檢查**：翻轉、縮小、剪影、明暗、接縫，每一處都和原圖並排比對。
+5. **交付**：SVG、對照圖和完整原始碼一起給。
+
+選用功能：在衣服底下畫素體；把另一張設定圖的服裝或髮型移植到同一個角色身上。
+
+### 2.0 改了什麼
+
+- **頭髮畫法全部改寫**：從「一片片描邊的葉子」改成「大塊面＋粗細會變的線條」，陰影和高光自動跟著髮流彎。
+- **新增全身色塊打底**，比例先確認再畫細節。
+- **直接看圖描座標**，工具只用來確認有疑問的地方。
+- **新增檢查工具**：剪影重疊、明暗對比、鏤空、素體露出、兩版差異、瀏覽器顯示。
+- **拆成多個檔案**：主檔只留流程，細節放在 `references/`，工具是可以直接執行的程式。
+- 修正幾條寫錯或只適用於單一角色的規則。
+
+從 1.x 升級時，請整個資料夾換掉，不要只換 `SKILL.md`。
+
+## How it works
+
+1. **Understand the picture:** camera height, volumes, light, how dark the darkest line really is.
+2. **Block in the whole figure** with 15-25 flat masses and show it, so proportions are settled before any detail.
+3. **Redraw part by part:** outlines are read straight off crops enlarged 6-12x with printed canvas coordinates. Masses
+   first (no outlines), then lines of changing width, then tone that follows each form's own edges.
+4. **Look, enlarged:** mirrored, as a thumbnail, silhouette, values, every seam, always beside the reference.
+5. **Deliver** the SVG, a labelled comparison and the full source.
+
+Optional: a base body under the clothes, and outfits or hairstyles transferred from another character sheet.
+
+## What is inside
+
+```
+svg-character-redraw/
+  SKILL.md               the workflow
+  references/            tracing, hair, figure, seams, outfits - read when needed
+  scripts/
+    new_project.py       starts a project: crops the reference, copies the tools
+    svgkit.py            drawing kit: masses, tapering lines, locks, highlight bands
+    assemble.py          stacks the parts into one SVG
+    look.py              tracing crops with coordinates, side-by-side views, overlays, labelled comparisons
+    check.py             ids, silhouette, values, holes, base body peeking out, version differences, browser
+    palette.py           colours of the reference
+    align_ref.py         lays another sheet onto the canvas without distorting it
+  assets/                templates for a project
+```
 
 ## Install
-
-The skill is the folder [`svg-character-redraw/`](svg-character-redraw/) (a single `SKILL.md`).
 
 ### Claude app (web / desktop)
 1. Make a ZIP whose top level is the skill folder:
@@ -52,20 +75,21 @@ Skills enabled in your Claude account are also loaded by Claude Code (v2.1.273+)
 ```bash
 git clone https://github.com/OtohaTouka/svg-character-redraw
 mkdir -p ~/.claude/skills
+rm -rf ~/.claude/skills/svg-character-redraw      # replace an older version completely
 cp -r svg-character-redraw/svg-character-redraw ~/.claude/skills/
 ```
 
 ### Other agents
-`SKILL.md` follows the Agent Skills format, so tools that support it can load the `svg-character-redraw/` folder.
+The folder follows the Agent Skills format, so tools that support it can load `svg-character-redraw/`.
 
 ## Requirements at run time
-Python 3 with `cairosvg`, `pillow`, `numpy`, `scipy` (Claude installs them if missing). A high-resolution reference
-image of the character; detail crops (face, clothing, accessories) help a lot.
+Python 3 with `cairosvg`, `pillow`, `numpy`, `scipy` (Claude installs them if missing). Chrome or Chromium is optional, for the
+browser check. A high-resolution reference image; detail crops (face, clothing, accessories) help a lot.
 
 ## Notes
 - Only redraw characters you own, have a licence for, or that are licensed for derivative use; credit the original
   creator and licence in the SVG `<desc>`.
-- Hand-written SVG gives clean cel shading and line art; painterly brush gradients and fine hair texture are the ceiling.
+- Hand-written SVG gives clean cel shading and line art. Soft painterly blending and single-hair texture are the ceiling.
 
 ## License
 
