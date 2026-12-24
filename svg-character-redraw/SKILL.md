@@ -20,6 +20,10 @@ Two things decide the quality, in this order:
   creator, source and licence in `figure.py` (it goes into the SVG `<desc>`). Decline protected commercial characters.
 - Say what to expect: clean cel shading and line art come out very close. Soft painterly blending and single-hair texture
   stay the ceiling; enlarged far enough, tones are visible as shapes.
+- Another outfit for an existing figure? If its sheet is still to be generated, have it made **in our pose** from a picture of the base
+  body (`outfits.md`, "Same pose first"). A sheet in another pose means guessed sleeves and coat fronts; say so before starting.
+- Will it be animated later (blinking, swaying hair, a moving page)? If the person hints at it, settle it now: separate eyelids,
+  mouths and locks are easy to draw from the start and tedious to add.
 - If it is unclear, ask one question: close match, or a stylised redraw? A realistic figure drawn half-well looks uncanny;
   a stylised one does not.
 - Get the largest reference there is. Expression sheets and detail crops often show the same hair or hand at 2-3 times the
@@ -34,6 +38,8 @@ Two things decide the quality, in this order:
 | `references/figure.md` | before faces, hands, bodies, cloth or boots |
 | `references/seams.md` | when assembling, and before answering any "this looks wrong" |
 | `references/outfits.md` | only for a base body under the clothes, or an outfit / hairstyle from another sheet |
+| `references/trimmings.md` | only if the figure wears embroidery, braid or lace |
+| `references/animation.md` | only if it should move one day - **before drawing**, because it changes how parts are split |
 
 ## Workflow
 
@@ -81,7 +87,8 @@ Hidden areas count: hair runs on behind the arm, the arm runs on inside the slee
 - `--flip` (mirrored), `--scale .3` (thumbnail), at 1x, 3x and 6x, and `check.py silhouette` for what sticks out.
 - `check.py values`: are the darkest lines as dark and the white cloth shaded as strongly as in the reference? Pale,
   brownish lines and unshaded white cloth are the usual reason a faithful drawing still looks weak.
-- Zoom into **every** joint and seam (`seams.md`), in every view you deliver.
+- Eyelids, iris and mouth corners at 8-12x beside the reference (`figure.md`, Face).
+- Zoom into **every** joint and seam (`seams.md`), in every view you deliver. Swing hair and arms once with `--pose` on magenta.
 - **If a shape is still wrong after two corrections, stop correcting.** Trace that whole mass again from a new crop.
   Nudging points keeps producing variations of the same mistake.
 
@@ -98,7 +105,10 @@ the archive if its licence does not allow sharing it. Say plainly what still dif
 ## Rules worth remembering
 - **Masses have no outline.** Lines are separate, open, and change width: thick where a mass meets the background or a deep
   gap, thin or absent inside. An outline around every shape turns hair into leaves and cloth into tiles.
-- **Shade and light follow the form's own edges** (`Ink.lock`, `flow`, `band`), never free-floating blobs.
+- **Shade and light follow the form's own edges** (`Ink.lock`, `flow`, `band`, `soft`), never free-floating blobs or ellipses, and
+  they run out at both ends.
+- **Regularity is what looks generated.** Equal spacing, equal widths, mirrored halves, all tips curling alike. Vary by looking at
+  the reference, not by adding random noise.
 - **Gaps are real holes** (`holes=`), never paint in the page colour.
 - **Replace, do not patch.** When a new part closes a gap, delete the old filler shapes: leftovers resurface as odd blocks.
 - **Trace left and right separately** unless the design is truly symmetric. Drawn figures rarely are.

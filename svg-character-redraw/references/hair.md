@@ -17,7 +17,7 @@ held at 7x.
 | Hair in the reference | Method |
 |---|---|
 | Clean anime rendering, clear clumps | **A: masses + tapering lines.** Default. |
-| Painterly, many loose strands, messy ends | **A plus a few generated strands:** hand-place 5-10 guide curves, scatter thin `taper()` lines around them with a seeded random, only at the ends and the outside |
+| Painterly, many loose strands, messy ends | **A for fringe and crown, bundles for everything loose** (see "Loose, messy hair") |
 | Complex soft tones inside large clumps | A, plus 2-3 larger tone shapes per clump. Never a full automatic trace |
 
 ## Fringe and crown
@@ -52,6 +52,21 @@ Around the face, follow the reference's clump widths and gaps. Solid curtains on
 - Fill the whole region behind arm, waist and hand; enter real gaps as `holes=`. Check with `look.py --without hair:
   --bg '#00c878'` where other parts really end - clothes rarely sit exactly where the sheet has them.
 - Keep clumps from passing directly behind spread fingers; it reads as a hand gripping hair.
+
+## Loose, messy hair
+Drawn with the method for clean locks, messy hair turns into garden hoses: same width, two outlines, a light stripe in the
+middle. What makes it look loose:
+- **A lock is a bundle.** `ink.bundle(name, centre_line, widths, colour, n=3, spread=7)` draws one body and n thinner strands
+  that leave it and part further toward the tip. Trace the centre lines of the 8-12 big swings on each side; the strands
+  come by themselves.
+- **Roots fade in** instead of starting: the body is transparent at the root and solid after a fifth of its length. Start the
+  centre line 20-40 px inside the mass behind it.
+- **Lines much softer than at the crown**: about 1 px for the body, .6 for the strands. Full silhouette weight on every thin
+  strand is what makes it look like wire.
+- Mix lengths and directions; let some cross. All tips curling the same way at the same height reads as a pattern.
+- Put a dark, plain mass behind the bundles, narrower than their spread. Without it the background shows between the roots.
+- A handful of single hairs, `taper(P, (.2, .8, .7, .15))` in the lock colour, at the outside only.
+- The head outline goes **under** the locks that cross it, otherwise it cuts them off.
 
 ## Two-tone hair
 One vertical gradient per tone, shared by all locks, with 2-3 variants whose change sits at different heights. It then reads

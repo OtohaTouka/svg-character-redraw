@@ -16,7 +16,14 @@ Axes may differ: in a slightly turned pose face, torso and legs have different c
 - A sheet can hide an inconsistency (an ear 13 px outside the jaw, covered by a lock). If a fix keeps feeling wrong, measure
   whether the reference is coherent. Then resolve it, or hide it the way the reference does, and tell the person.
 - A coloured patch shares its edge with a line. A shade whose border runs somewhere else reads as a second, slipped outline.
-- Soft shade at an edge: 3 ribbons on the same centre line, widths 13/9/5, opacity .14/.16/.2, clipped to the skin.
+- Soft shade at an edge: `soft(P, W, colour)` along the edge, clipped to the skin.
+- **Compare lids, iris and mouth corners on their own**, at 8-12x beside the reference, before calling the face done. A
+  pixel changes the mood here, and a face that is "almost right" is what people notice first. In order:
+  1. Upper lid and lashes: thickness in the middle and at both ends. Ours are usually too heavy.
+  2. Iris: lightness of the upper and lower half **separately**. In one figure the average matched while the upper half was 6-11
+     L* too light and the lower half 4-7 too dark, and the eyes looked glassy.
+  3. Extras we invented: rays, a ring, extra sparkles. If the reference has none, remove them.
+  4. Mouth corners: up, level or down, and how dark. An accidental smile changes the character.
 
 ## Hands
 - Think the 3D orientation through first, then draw: which way do palm and thumb point? Nails, creases and knuckle shade
@@ -34,12 +41,27 @@ Keep it matter-of-fact, clothed and as modest as the reference.
   spotlights.
 - Cloth bridges the middle; no centre line. No long vertical streaks across the form.
 
+## Soft tone without filters
+`soft(P, W, colour, op)` stacks the same stroke from wide and faint to narrow; it renders the same everywhere.
+- **Both ends run out to nothing.** A stroke with a flat end looks like tape. Where a tone should reach a hem or a sleeve edge, start
+  it outside the clipped shape and pass `fade=(0, 1)`.
+- **Run it along the form**, never across: with the fold, with the hair, around the arm.
+- **No ellipses for shade.** Their rim stays visible however faint they are. That goes for elbows and knees too: draw the bright
+  long folds and leave the shade between them.
+- Two or three large tones per garment first, then folds. Many small tones look dirty.
+
 ## Cloth
 - Folds start where cloth is held, gathered or pressed, and wrap around volumes. A fold never crosses a volume in a straight
   line; end it above, resume below.
 - Name the profile of a garment before drawing it: straight, convex (bell) or concave (saddle). A folded turtleneck is a saddle:
   wide roll, slightly pinched middle, flare onto the shoulders.
 - Hems, bands and borders follow the measured hem curve. A straight hem is the first thing viewers notice.
+- `ink.fold(P, w)` gives line, valley and ridge in one go; type P from where the cloth is held to where it runs out. **Vary
+  them:** one large group at the elbow, one small one above the cuff, different lengths and angles, some joining in a Y. Evenly
+  spaced arcs of the same size turn a sleeve into a caterpillar.
+- Only one or two folds break the silhouette of a sleeve. If every fold does, the outline wobbles.
+- Surface: one faint dark and one fainter light `hatch()` pass along the grain gives wool or linen; ribbed knit is the same idea with
+  longer lines that follow the body. Keep it below the level where single lines are noticed at normal size.
 - White cloth needs real shade. Compare the values; pale beige is not enough.
 - Repeats (ruffles, lacing, buttons) vary a little. Draw a motif once, well, and reuse it.
 

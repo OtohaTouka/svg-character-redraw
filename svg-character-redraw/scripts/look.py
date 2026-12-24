@@ -5,13 +5,17 @@
   check   ... --show ref,ours --flip        mirrored: a tired eye sees the drawing fresh
           ... --show ref,ours,old --scale .4 thumbnail: does it read the same from far away?
           ... --show ref,overlay            traced position against the reference
+          ... --show ref,fit --ref new.png  does another outfit sheet have the pose and proportions of our base body?
           ... --show ours --without hair    what do the other parts look like behind it?  (--bg '#00c878' shows holes)
+  pose    ... --show ours --bg '#ff00ff' --pose "hair-hair_front=rotate(4 468 30);arms-arms=rotate(-3 330 310)" --swap eye_open:eye_closed
+          moves groups the way an animation would, on magenta: whatever opens up there is a hole
   present ... --show ref,ours,old --old out/prev.svg --labels Reference,New,Before
 
-Panels: ref | ours (outfit) | base | ghost (outfit over base) | overlay (50 % ours on ref) | guide (construction on ref)
-        | old (--old file.svg) | a path to any image (shown at the same height, e.g. a detail crop)"""
+Panels: ref | ours (outfit) | base | ghost (outfit over base) | overlay (50 % ours on ref) | fit (50 % base body on ref)
+        | guide (construction on ref) | old (--old file.svg) | a path to any image (shown at the same height, e.g. a detail crop)"""
 import argparse
 import os
+import re
 import subprocess
 import sys
 
@@ -52,16 +56,28 @@ def ticks(im, box, k, step):
     return im
 
 
+def posed(svg, pose, swap):
+    """pose: 'id=transform;id=transform'   swap: 'shown:hidden,shown:hidden' (hides the first group, shows the second)"""
+    for p in filter(None, pose.split(';')):
+        i, t = (v.strip() for v in p.split('=', 1)); g = f'<g id="{i}"'
+        if g not in svg: sys.exit(f'[look] no group {i!r}. Groups: ' + ', '.join(re.findall(r'<g id="([^"]+)"', svg)))
+        svg = svg.replace(g, f'<g transform="{t}" id="{i}"', 1)
+    for p in filter(None, swap.split(',')):
+        a, b = p.split(':'); svg = re.sub(rf'(<g [^>]*id="{re.escape(a)}")', r'\1 display="none"', svg, count=1)
+        svg = re.sub(rf'(<g [^>]*id="{re.escape(b)}") display="none"', r'\1', svg, count=1)
+    return svg
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--box', default=f'0,0,{W},{H}'); ap.add_argument('--scale', type=float, default=3)
     ap.add_argument('--show', default='ref,ours'); ap.add_argument('--set', default='main'); ap.add_argument('--ref')
     ap.add_argument('--old'); ap.add_argument('--only'); ap.add_argument('--without', default='')
     ap.add_argument('--ticks', type=int, default=0); ap.add_argument('--flip', action='store_true')
-    ap.add_argument('--bg', default='#ffffff'); ap.add_argument('--labels'); ap.add_argument('--out', required=True)
+    ap.add_argument('--bg', default='#ffffff'); ap.add_argument('--pose', default=''); ap.add_argument('--swap', default=''); ap.add_argument('--labels'); ap.add_argument('--out', required=True)
     a = ap.parse_args(); box = tuple(round(float(v)) for v in a.box.split(',')); k = a.scale
     rp = a.ref or ref_path(a.set); kw = dict(only=a.only.split(',') if a.only else None, without=[w for w in a.without.split(',') if w])
-    ours = lambda view='outfit': raster(build(a.set, view, **kw), box, k, a.bg)
+    ours = lambda view='outfit': raster(posed(build(a.set, view, **kw), a.pose, a.swap), box, k, a.bg)
     P = []
     for name in a.show.split(','):
         if name == 'ref': im = ref(box, k, rp)
@@ -69,6 +85,7 @@ def main():
         elif name == 'base': im = ours('base')
         elif name == 'ghost': im = Image.blend(ours('base'), ours(), .38)
         elif name == 'overlay': im = Image.blend(ref(box, k, rp), ours(), .5)
+        elif name == 'fit': im = Image.blend(ref(box, k, rp), ours('base'), .5)
         elif name == 'old': im = raster(open(a.old, encoding='utf-8').read(), box, k, a.bg)
         elif name == 'guide':
             import construction

@@ -8,6 +8,8 @@ hand and sleeve · hem corners · ankles · chains and ribbons that pass under s
 
 Typical: hooks and kinks, double lines, skin beyond a garment edge, a flat-cut end, a sliver of a third colour.
 
+- **Move it to find it.** `look.py --pose "hair-hair_front=rotate(4 468 30)" --bg '#ff00ff'` swings a part; magenta, a stub or a lash that
+  suddenly shows is a gap that is only covered by luck. Worth doing even if nothing will ever be animated.
 - **One owner per edge.** If hair already forms the visible edge of the arm, do not draw the arm's contour beside it. Two
   nearly parallel lines read as a stray line.
 - **Limbs are one outline across the joint**, not two capped pieces.
