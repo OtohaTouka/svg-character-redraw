@@ -56,15 +56,31 @@ def ticks(im, box, k, step):
     return im
 
 
-def posed(svg, pose, swap):
+def edit_group(svg, name, change, full):
+    """apply change(tag) to the opening tag of the group called name; stops if there is none, so a typo cannot pass as a clean test.
+    full: the outfit view; a garment that exists there but not in the base view is simply skipped"""
+    m = re.search(rf'<g\b(?=[^>]*\sid="{re.escape(name)}")[^>]*>', svg)
+    if not m and re.search(rf'<g\b[^>]*\sid="{re.escape(name)}"', full): return svg
+    if not m: sys.exit(f'[look] no group {name!r}. Groups: ' + ', '.join(re.findall(r'<g\b[^>]*?\sid="([^"]+)"', svg)))
+    return svg[:m.start()] + change(m.group(0)) + svg[m.end():]
+
+
+def pairs(arg, between, sep, form):
+    for p in filter(None, (v.strip() for v in arg.split(between))):
+        a, _, b = (v.strip() for v in p.partition(sep))
+        if not a or not b: sys.exit(f'[look] cannot read {p!r}, expected {form}')
+        yield a, b
+
+
+def posed(svg, pose, swap, full=''):
     """pose: 'id=transform;id=transform'   swap: 'shown:hidden,shown:hidden' (hides the first group, shows the second)"""
-    for p in filter(None, pose.split(';')):
-        i, t = (v.strip() for v in p.split('=', 1)); g = f'<g id="{i}"'
-        if g not in svg: sys.exit(f'[look] no group {i!r}. Groups: ' + ', '.join(re.findall(r'<g id="([^"]+)"', svg)))
-        svg = svg.replace(g, f'<g transform="{t}" id="{i}"', 1)
-    for p in filter(None, swap.split(',')):
-        a, b = p.split(':'); svg = re.sub(rf'(<g [^>]*id="{re.escape(a)}")', r'\1 display="none"', svg, count=1)
-        svg = re.sub(rf'(<g [^>]*id="{re.escape(b)}") display="none"', r'\1', svg, count=1)
+    drop = lambda t, a: re.sub(rf'\s{a}="[^"]*"', '', t)
+    for i, t in pairs(pose, ';', '=', '"group=rotate(5 cx cy)"'):
+        def move(tag):              # on top of a transform the group already has
+            own = re.search(r'\stransform="([^"]*)"', tag); return '<g transform="' + (t + ' ' + own.group(1) if own else t) + '"' + drop(tag, 'transform')[2:]
+        svg = edit_group(svg, i, move, full)
+    for a, b in pairs(swap, ',', ':', '"shown:hidden"'):
+        svg = edit_group(svg, a, lambda t: '<g display="none"' + drop(t, 'display')[2:], full); svg = edit_group(svg, b, lambda t: drop(t, 'display'), full)
     return svg
 
 
@@ -77,7 +93,7 @@ def main():
     ap.add_argument('--bg', default='#ffffff'); ap.add_argument('--pose', default=''); ap.add_argument('--swap', default=''); ap.add_argument('--labels'); ap.add_argument('--out', required=True)
     a = ap.parse_args(); box = tuple(round(float(v)) for v in a.box.split(',')); k = a.scale
     rp = a.ref or ref_path(a.set); kw = dict(only=a.only.split(',') if a.only else None, without=[w for w in a.without.split(',') if w])
-    ours = lambda view='outfit': raster(posed(build(a.set, view, **kw), a.pose, a.swap), box, k, a.bg)
+    ours = lambda view='outfit': raster(posed(build(a.set, view, **kw), a.pose, a.swap, build(a.set, 'outfit', **kw) if view == 'base' and (a.pose or a.swap) else ''), box, k, a.bg)
     P = []
     for name in a.show.split(','):
         if name == 'ref': im = ref(box, k, rp)

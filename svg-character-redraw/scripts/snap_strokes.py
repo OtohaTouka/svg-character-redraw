@@ -47,6 +47,8 @@ if __name__ == '__main__':
     ap.add_argument('typed'); ap.add_argument('--ref', default=os.path.join(ROOT, 'ref', 'front.png')); ap.add_argument('--dark', default=''); ap.add_argument('--reach', type=float, default=1.5); ap.add_argument('--out', default=os.path.join(ROOT, 'emb_snapped.py')); a = ap.parse_args()
     sp = importlib.util.spec_from_file_location('typed_strokes', a.typed); m = importlib.util.module_from_spec(sp); sp.loader.exec_module(m)
     at = sampler(np.asarray(Image.open(a.ref).convert('L')).astype(float)); F = lambda q: '(' + ', '.join(f'{v:g}' for v in q) + ')'; o = f'"""made by tools/snap_strokes.py from {os.path.basename(a.typed)}"""\nD = {{\n'
+    wrong = [k for k in a.dark.split(',') if k and k not in m.T]
+    if wrong: sys.exit(f'--dark: no motif {wrong}. There is: ' + ', '.join(m.T))
     for key, t in m.T.items():
         S, O = parse(t); r = [snap(at, P, W, key in a.dark.split(','), a.reach) for P, W in S]; print(key, len(S), 'strokes, mean shift %.2f px, most %.2f' % (np.mean([q[2] for q in r]), max(q[2] for q in r)))
         o += f' {key!r}: ([\n' + ''.join('  ([' + ', '.join(F(p) for p in q) + '], [' + ', '.join(f'{v:g}' for v in x) + ']),\n' for q, x, _ in r) + ' ], [' + ', '.join(F(q) for q in O) + ']),\n'

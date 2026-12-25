@@ -38,29 +38,39 @@ def load_parts(set_name='main'):
 
 def build(set_name='main', view='outfit', only=None, without=(), skip_parts=(), box=None, bg=None, desc=None):
     """view: 'outfit' (everything except base-only layers) or 'base' (the set's base_layers).
-    only / without: layer names or 'part:layer'. bg: page colour, None = transparent."""
-    cfg = figure.SETS[set_name]; stacks = {k: [] for k in cfg['order']}; defs = []
-    hit = lambda names, part, ln: ln in names or f'{part}:{ln}' in names or part + ':' in names
-    for name, m in load_parts(set_name).items():
-        if name in skip_parts:
-            continue
+    only / without: 'layer', 'part:layer', 'part:' or just 'part' (if no layer has that name). skip_parts: parts.
+    A name that matches nothing stops the program: a typo must not look like a passed test. bg: page colour, None = transparent."""
+    cfg = figure.SETS[set_name]; drawn = []; defs = []; parts = load_parts(set_name)
+    for name, m in parts.items():
         try:
             got = m.layers()
-            defs.append(m.defs() if hasattr(m, 'defs') else '')
+            d = m.defs() if hasattr(m, 'defs') else ''
         except Exception:
             print(f'[assemble] {name} failed', file=sys.stderr); traceback.print_exc(limit=4); continue
+        if name not in skip_parts:
+            defs.append(d)
         for ln, svg in got.items():
             if name in cfg.get('layer_filter', {}) and ln not in cfg['layer_filter'][name]:
                 continue
-            if ln not in stacks:
+            if ln not in cfg['order']:
                 print(f'[assemble] {name}: layer {ln!r} is not in the order of set {set_name}', file=sys.stderr); continue
-            if view == 'base' and ln not in cfg.get('base_layers', ()):
-                continue
-            if view == 'outfit' and ln in cfg.get('base_only', ()) and not only:
-                continue
-            if (only and not hit(only, name, ln)) or hit(without, name, ln):
-                continue
-            stacks[ln].append(f'<g id="{name}-{ln}">{svg}</g>')
+            drawn.append((name, ln, svg))
+    layers = {ln for _, ln, _ in drawn} | set(cfg['order'])
+    known = layers | set(parts) | {f'{n}:' for n in parts} | {f'{n}:{ln}' for n, ln, _ in drawn}
+    wrong = [n for n in (*(only or ()), *without) if n not in known] + [n for n in skip_parts if n not in parts]
+    if wrong:
+        sys.exit(f'[assemble] nothing is called {", ".join(wrong)}. Parts: {", ".join(parts)}. Layers: '
+                 + ', '.join(dict.fromkeys(f'{n}:{ln}' for n, ln, _ in drawn)))
+    hit = lambda names, part, ln: bool({ln, f'{part}:{ln}', f'{part}:'} & set(names)) or (part in names and part not in layers)
+    stacks = {k: [] for k in cfg['order']}
+    for name, ln, svg in drawn:
+        if name in skip_parts or (view == 'base' and ln not in cfg.get('base_layers', ())):
+            continue
+        if view == 'outfit' and ln in cfg.get('base_only', ()) and not only:
+            continue
+        if (only and not hit(only, name, ln)) or hit(without, name, ln):
+            continue
+        stacks[ln].append(f'<g id="{name}-{ln}">{svg}</g>')
     x0, y0, x1, y1 = box or (0, 0, W, H)
     page = f'<rect x="{x0}" y="{y0}" width="{x1 - x0}" height="{y1 - y0}" fill="{bg}"/>' if bg else ''
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{x0} {y0} {x1 - x0} {y1 - y0}" width="{x1 - x0}" '

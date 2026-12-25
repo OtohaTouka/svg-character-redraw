@@ -4,7 +4,7 @@
   python3 tools/check.py silhouette out/figure.svg [--zones head=0,0,937,210 hem=0,1200,937,1500] [--save renders/s.png]
   python3 tools/check.py values     out/figure.svg [--zones ...]     lightness (L*) of darks, mids and lights against the reference
   python3 tools/check.py holes      [set]                  page colour showing through inside the figure
-  python3 tools/check.py peek       [set] [--part body]    base body visible in the outfit view (must be ~0)
+  python3 tools/check.py peek       [set] [--part body]    base body visible in the outfit view (must be ~0); --part = module that draws it
   python3 tools/check.py same       old.svg new.svg [--zones ...]    what changed between two versions
   python3 tools/check.py browser    out/figure.svg         render in Chrome/Chromium and compare with cairosvg"""
 import argparse
