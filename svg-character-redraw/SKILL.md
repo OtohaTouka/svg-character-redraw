@@ -45,9 +45,13 @@ Two things decide the quality, in this order:
 
 ### 1. Set up
 ```bash
-pip install cairosvg pillow numpy scipy --break-system-packages    # if missing
-python3 <this skill>/scripts/new_project.py my_figure --ref sheet.png --box x0,y0,x1,y1 --name "Name"
+python3 -c "import cairosvg, PIL, numpy, scipy"    # no error: skip the next two lines and write python3 instead of .venv/bin/python
+python3 -m venv .venv
+.venv/bin/python -m pip install "cairosvg>=2.9.1" "pillow>=13.0.0" numpy scipy
+.venv/bin/python <this skill>/scripts/new_project.py my_figure --ref sheet.png --box x0,y0,x1,y1 --name "Name"
 ```
+With `uv`, use `uv venv` and `uv pip install --python .venv` with the same packages for those two lines. If you made `.venv`, use `.venv/bin/python` (on Windows `.venv/Scripts/python`) wherever this skill says `python3`, and stay in the folder that holds `.venv`. From there, put `my_figure/` before every path (the tool, `--out`, `--ref`, `--old`, SVG and image files) in the other commands of this skill, which are written from inside the project folder: `.venv/bin/python my_figure/tools/look.py ... --out my_figure/renders/t.png`. For the source archive in step 6 use `tar czf my_figure/out/name_source.tar.gz -C my_figure --exclude=renders --exclude=backup --exclude=out --exclude=__pycache__ .`; without `-C my_figure` it packs `.venv` and everything beside the project. Paths inside the project's own `.py` files (`SETS`, `take()`) count from the project folder: leave them as they are. `pillow` 13 needs Python 3.11 or newer. `cairosvg` also needs the cairo system library (Debian/Ubuntu: `libcairo2`).
+
 This crops the reference to the figure and makes **its pixels the canvas units**. Everything is drawn in these coordinates
 and never rescaled. Head smaller than about 150 px in the reference: add `--zoom 2` or so. The tools are copied into the project, so it can be handed over and rebuilt later.
 

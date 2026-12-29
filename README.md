@@ -97,7 +97,7 @@ cp -r svg-character-redraw/svg-character-redraw ~/.claude/skills/
 The folder follows the Agent Skills format, so tools that support it can load `svg-character-redraw/`.
 
 ## Requirements at run time
-Python 3 with `cairosvg`, `pillow`, `numpy`, `scipy` (Claude installs them if missing). Chrome or Chromium is optional, for the
+Python 3.11 or newer with `cairosvg`, `pillow`, `numpy`, `scipy` (installed into a `.venv` beside the project if missing). Chrome or Chromium is optional, for the
 browser check. A high-resolution reference image; detail crops (face, clothing, accessories) help a lot.
 
 ## Notes
